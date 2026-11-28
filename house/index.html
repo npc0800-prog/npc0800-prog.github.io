@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小雞的家">
+<meta name="theme-color" content="#fff4e0">
+<title>小雞的家</title>
+<style>
+  /* 版面：上方（回目錄、星星）→ 小雞站在房間裡（大）→ 分類 → 可以買的東西。
+     寬螢幕時房間在左、商店在右。和其他遊戲同一套明亮圖畫紙配色，刻意只做一種配色 */
+  :root {
+    --paper: #fff4e0;
+    --ink: #3a2e2a;
+    --dim: #8a7768;
+    --soft: #ffe3b8;
+    --edge: #f0c890;
+    --accent: #ff7a59;
+    --good: #2bb673;
+    --shadow: rgba(140, 80, 20, .18);
+    --font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --num: "Arial Rounded MT Bold", "SF Pro Rounded", "PingFang TC", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--font);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    padding-block: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; border: none; padding: 0; background: none; }
+  button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+  main { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hub {
+    display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 18px 0 12px; border-radius: 18px;
+    background: var(--soft); color: var(--ink); text-decoration: none; font-weight: 800; font-size: 18px; box-shadow: 0 4px 0 var(--edge);
+  }
+  .hub svg { width: 24px; height: 24px; }
+  .wallet { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 8px 20px 8px 12px;
+            font: 800 30px/1 var(--num); box-shadow: 0 4px 0 var(--soft); }
+  .wallet svg { width: 38px; height: 38px; }
+  .wallet.bump { animation: bump .45s; }
+  h1 { margin: 0; text-align: center; font-size: clamp(34px, 6vw, 52px); letter-spacing: .1em; }
+  h1 span:nth-child(1) { color: #ffa62b; } h1 span:nth-child(2) { color: #ff6b6b; } h1 span:nth-child(3) { color: #2bb673; } h1 span:nth-child(4) { color: #3a7bff; }
+
+  .layout { display: grid; gap: 18px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+  .stage { position: relative; border-radius: 30px; overflow: hidden; aspect-ratio: 400 / 260; box-shadow: 0 8px 0 var(--soft), 0 14px 32px var(--shadow); }
+  .stage > svg.room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage .me { position: absolute; left: 50%; bottom: 4%; width: 46%; transform: translateX(-50%); cursor: pointer; }
+  .stage .me svg { width: 100%; height: auto; display: block; }
+  .stage .me.hop svg { animation: hop .55s ease-out; }
+  .stage .say { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); background: #fff; border-radius: 20px; padding: 8px 16px;
+                font-size: clamp(18px, 3vw, 24px); font-weight: 800; box-shadow: 0 6px 16px var(--shadow); white-space: nowrap; }
+  .play { display: flex; justify-content: center; }
+  .play a { display: inline-flex; align-items: center; gap: 10px; height: 64px; padding: 0 28px; border-radius: 24px; background: var(--accent); color: #fff;
+            text-decoration: none; font-size: 24px; font-weight: 800; box-shadow: 0 6px 0 #d85a3c; }
+  .play a svg { width: 34px; height: 34px; }
+
+  .shop { display: flex; flex-direction: column; gap: 14px; }
+  .tabs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .tab { height: 56px; padding: 0 22px; border-radius: 20px; background: #fff; font-size: 21px; font-weight: 800; box-shadow: 0 5px 0 var(--soft); }
+  .tab.on { background: var(--accent); color: #fff; box-shadow: 0 5px 0 #d85a3c; }
+  .items { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .item { background: #fff; border-radius: 22px; padding: 8px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+          box-shadow: 0 6px 0 var(--soft), 0 10px 20px var(--shadow); transition: transform .08s; }
+  .item:active { transform: translateY(4px); }
+  .item .pv { width: 100%; aspect-ratio: 1; border-radius: 16px; background: #fff8ea; display: grid; place-items: center; overflow: hidden; }
+  .item .pv svg { width: 92%; height: 92%; }
+  .item .pv svg.room { width: 100%; height: 100%; }
+  .item .nm { font-size: 19px; font-weight: 800; }
+  .item .st { font: 800 18px/1 var(--num); display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: var(--soft); }
+  .item .st svg { width: 22px; height: 22px; }
+  .item.owned .st { background: #e6f6ec; color: #1d7a4a; font-family: var(--font); font-size: 16px; }
+  .item.wearing { outline: 5px solid var(--good); }
+  .item.wearing .st { background: var(--good); color: #fff; }
+  .item.poor .st { opacity: .55; }
+  .item.shake { animation: shake .45s; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+  @keyframes hop { 35% { transform: translateY(-14%) rotate(-5deg); } 70% { transform: translateY(0) rotate(4deg); } }
+  @keyframes bump { 40% { transform: scale(1.2); } }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<script src="/buddy.js"></script>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="hub" href="/" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><span>遊戲目錄</span></a>
+    <div class="wallet" id="wallet" aria-label="星星"></div>
+  </div>
+  <h1><span>小</span><span>雞</span><span>的</span><span>家</span></h1>
+  <div class="layout">
+    <div>
+      <div class="stage" id="stage">
+        <svg class="room" id="room" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+        <div class="say" id="say">你好！我是咕咕</div>
+        <div class="me" id="me" role="button" aria-label="摸摸小雞"></div>
+      </div>
+      <div class="play" style="margin-top:16px">
+        <a href="/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>去玩遊戲賺星星</a>
+      </div>
+    </div>
+    <section class="shop" aria-label="商店">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="items" id="items"></div>
+    </section>
+  </div>
+</main>
+<canvas id="fx"></canvas>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const B = window.Buddy;
+let cat = "hat";
+
+/* ===== 說話、聲音 ===== */
+function say(text) {
+  $("say").textContent = text;
+  if (!("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW"; u.rate = 0.95; u.pitch = 1.35;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { /* 不支援就算了 */ }
+}
+let ac = null;
+function tone(notes) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    let t = ac.currentTime + 0.01;
+    for (const [f, d, v] of notes) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+      t += d * 0.85;
+    }
+  } catch (e) { /* 沒聲音也可以 */ }
+}
+const sBuy = () => tone([[523, .12, .2], [659, .12, .2], [784, .12, .2], [1047, .35, .22]]);
+const sWear = () => tone([[880, .08, .15], [1175, .14, .15]]);
+const sNo = () => tone([[330, .2, .15], [262, .25, .15]]);
+
+/* ===== 畫面 ===== */
+function hop() { const m = $("me"); m.classList.remove("hop"); void m.offsetWidth; m.classList.add("hop"); }
+function render() {
+  const st = B.state();
+  $("wallet").innerHTML = `${B.STAR}<span>${st.stars}</span>`;
+  $("room").innerHTML = B.roomSvg(st.wear.room);
+  $("me").innerHTML = B.chickSvg();
+  const tabs = $("tabs");
+  tabs.innerHTML = "";
+  for (const c of B.CATS) {
+    const t = document.createElement("button");
+    t.className = "tab" + (c.id === cat ? " on" : "");
+    t.textContent = c.name;
+    t.setAttribute("role", "tab");
+    t.setAttribute("aria-selected", c.id === cat);
+    t.addEventListener("click", () => { cat = c.id; tone([[660, .07, .12]]); say(c.name); render(); });
+    tabs.appendChild(t);
+  }
+  const box = $("items");
+  box.innerHTML = "";
+  for (const it of B.ITEMS.filter(i => i.cat === cat)) {
+    const owned = st.own.includes(it.id), wearing = it.cat === "room" ? st.wear.room === it.id : st.wear[it.cat] === it.id;
+    const pv = it.cat === "room"
+      ? `<svg class="room" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${B.roomSvg(it.id)}</svg>`
+      : B.chickSvg(Object.assign({ hat: null, glasses: null, neck: null }, { [it.cat]: it.id }));
+    const b = document.createElement("button");
+    b.className = "item" + (owned ? " owned" : "") + (wearing ? " wearing" : "") + (!owned && st.stars < it.price ? " poor" : "");
+    b.innerHTML = `<div class="pv">${pv}</div><div class="nm"></div><div class="st">${owned ? (wearing ? (it.cat === "room" ? "現在的房間" : "穿著") : (it.cat === "room" ? "換這個" : "穿上")) : `${B.STAR}${it.price}`}</div>`;
+    b.querySelector(".nm").textContent = it.name;
+    b.setAttribute("aria-label", `${it.name}，${owned ? "已經有了" : it.price + " 顆星星"}`);
+    b.addEventListener("click", e => tap(it, b, e));
+    box.appendChild(b);
+  }
+}
+function tap(it, el, e) {
+  const st = B.state();
+  if (!st.own.includes(it.id)) {
+    const r = B.buy(it.id);
+    if (!r.ok) {
+      sNo();
+      el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+      say(`還差${r.need}顆星星，去玩遊戲賺星星吧`);
+      return;
+    }
+    B.wear(it.id);
+    sBuy();
+    burst(e.clientX, e.clientY, 30);
+    const w = $("wallet"); w.classList.remove("bump"); void w.offsetWidth; w.classList.add("bump");
+    render();
+    hop();
+    say(`買到${it.name}了！謝謝你`);
+    return;
+  }
+  const was = it.cat === "room" ? st.wear.room === it.id : st.wear[it.cat] === it.id;
+  B.wear(it.id);
+  sWear();
+  render();
+  hop();
+  if (it.cat === "room") say(`搬到${it.name}了！`);
+  else say(was ? `先脫下${it.name}` : `我喜歡${it.name}！`);
+}
+const HELLO = ["你好！我是咕咕", "好癢喔！", "謝謝你陪我玩", "我好喜歡你！", "去玩遊戲，幫我賺星星好不好？", "咕咕咕！", "我今天好看嗎？"];
+$("me").addEventListener("click", () => { B.chirp(); hop(); say(HELLO[Math.floor(Math.random() * HELLO.length)]); });
+
+/* ===== 彩帶 ===== */
+const fx = $("fx"), fctx = fx.getContext("2d");
+let bits = [], running = false;
+function burst(x, y, n) {
+  const cols = ["#ff4d4d", "#ffd93d", "#2bb673", "#3a7bff", "#a066e8", "#ff8fb8"];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 46, c: cols[i % cols.length], s: 4 + Math.random() * 5 });
+  }
+  if (!running) { running = true; requestAnimationFrame(step); }
+}
+function step() {
+  const d = window.devicePixelRatio || 1;
+  if (fx.width !== innerWidth * d) { fx.width = innerWidth * d; fx.height = innerHeight * d; }
+  fctx.setTransform(d, 0, 0, d, 0, 0);
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(b => b.life-- > 0);
+  for (const b of bits) { b.vy += 0.2; b.x += b.vx; b.y += b.vy; fctx.globalAlpha = Math.min(1, b.life / 12); fctx.fillStyle = b.c; fctx.beginPath(); fctx.arc(b.x, b.y, b.s, 0, Math.PI * 2); fctx.fill(); }
+  fctx.globalAlpha = 1;
+  if (bits.length) requestAnimationFrame(step); else { running = false; fctx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+addEventListener("pageshow", render);
+render();
+</script>
+</body>
+</html>

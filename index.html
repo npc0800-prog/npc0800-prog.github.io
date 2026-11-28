@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="小遊戲樂園">
 <meta name="theme-color" content="#fff4e0">
 <title>小遊戲樂園</title>
+<script src="/buddy.js"></script>
 <style>
   /* 版面：置中的標題 + 兩張大卡片（寬螢幕並排、窄螢幕上下排）；
      和兩個遊戲一樣用明亮的圖畫紙配色，刻意只做一種配色 */
@@ -35,6 +36,20 @@
   h1 span:nth-child(4) { color: #2bb673; } h1 span:nth-child(5) { color: #3a7bff; }
   header p { margin: 8px 0 0; font-size: 18px; color: var(--dim); }
 
+  /* 小雞的家：在遊戲卡片上面，咕咕穿著現在的衣服 */
+  .buddy {
+    display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; background: #fff; border-radius: 28px;
+    padding: 10px 18px 10px 10px; box-shadow: 0 7px 0 var(--soft), 0 12px 26px var(--shadow); max-width: 620px; width: 100%; margin: 0 auto;
+    transition: transform .1s;
+  }
+  .buddy:active { transform: translateY(4px); }
+  .buddy .face { width: 96px; height: 96px; flex: none; }
+  .buddy .face svg { width: 100%; height: 100%; }
+  .buddy .txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .buddy .txt b { font-size: 26px; }
+  .buddy .txt small { font-size: 16px; color: var(--dim); }
+  .buddy .cnt { display: inline-flex; align-items: center; gap: 6px; font: 800 30px/1 "Arial Rounded MT Bold", "PingFang TC", sans-serif; background: #fff4e0; border-radius: 999px; padding: 8px 16px; }
+  .buddy .cnt svg { width: 34px; height: 34px; }
   .games { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (min-width: 1000px) { .games { grid-template-columns: repeat(3, minmax(0, 1fr)); } main { max-width: 1180px; } }
   @media (min-width: 561px) and (max-width: 999px) {
@@ -75,6 +90,16 @@
     <h1><span>小</span><span>遊</span><span>戲</span><span>樂</span><span>園</span></h1>
     <p>點一張卡片開始玩</p>
   </header>
+
+  <a class="buddy" href="/house/" id="buddy" aria-label="小雞的家">
+    <span class="face" id="bdFace"></span>
+    <span class="txt"><b>小雞的家</b><small>玩遊戲賺星星，幫咕咕買帽子、換房間</small></span>
+    <span class="cnt"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l12.6 27.4 29.9 3.3-22.3 20.2 6.3 29.4L50 71.6 23.5 86.3l6.3-29.4L7.5 36.7l29.9-3.3z" fill="#ffd93d" stroke="#ffa62b" stroke-width="6" stroke-linejoin="round"/></svg><span id="bdStars">0</span></span>
+  </a>
+  <script>
+    function showBuddy() { if (!window.Buddy) { document.getElementById("buddy").hidden = true; return; } document.getElementById("bdFace").innerHTML = Buddy.chickSvg(); document.getElementById("bdStars").textContent = Buddy.stars; }
+    showBuddy(); addEventListener("pageshow", showBuddy);
+  </script>
 
   <div class="games">
     <a class="game" href="/gugu-chicken/">
@@ -180,7 +205,7 @@
     </a>
   </div>
 
-  <p class="tip">在 iPad 或手機上，用 Safari 打開後點 <b>分享 → 加入主畫面</b>，下次就能像 App 一樣直接打開。<br>每個遊戲的進度都存在這台裝置的瀏覽器裡。</p>
+  <p class="tip">每個遊戲得到的星星都會存進咕咕的存錢筒，到「小雞的家」可以買衣服和房間。<br>在 iPad 或手機上，用 Safari 打開後點 <b>分享 → 加入主畫面</b>，下次就能像 App 一樣直接打開。<br>每個遊戲的進度都存在這台裝置的瀏覽器裡。</p>
 </main>
 </body>
 </html>
