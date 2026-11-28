@@ -6,5 +6,6 @@ npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 |---|---|
 | [咕咕電子雞](https://npc0800-prog.github.io/gugu-chicken/) | 從一顆蛋開始養的像素電子雞（[原始碼](https://github.com/npc0800-prog/gugu-chicken)） |
 | [小小畫家](https://npc0800-prog.github.io/little-painter/) | 給小朋友的動物著色遊戲（[原始碼](https://github.com/npc0800-prog/little-painter)） |
+| [數數看](https://npc0800-prog.github.io/count-123/) | 給小朋友的數字遊戲（[原始碼](https://github.com/npc0800-prog/count-123)） |
 
 加新遊戲：在 `index.html` 的 `.games` 裡多放一張 `<a class="game">` 卡片。

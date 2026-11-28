@@ -28,14 +28,14 @@
     padding-block: max(28px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-bottom));
     padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
   }
-  main { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
   header { text-align: center; }
   h1 { margin: 0; font-size: clamp(36px, 7vw, 60px); font-weight: 800; letter-spacing: .08em; text-wrap: balance; }
   h1 span:nth-child(1) { color: #ff6b6b; } h1 span:nth-child(2) { color: #ffa62b; } h1 span:nth-child(3) { color: #f5c400; }
   h1 span:nth-child(4) { color: #2bb673; } h1 span:nth-child(5) { color: #3a7bff; }
   header p { margin: 8px 0 0; font-size: 18px; color: var(--dim); }
 
-  .games { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .games { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)); }
   .game {
     display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--card);
     border-radius: 32px; overflow: hidden; box-shadow: 0 8px 0 var(--soft), 0 14px 32px var(--shadow);
@@ -47,7 +47,7 @@
   .art { display: block; width: 100%; aspect-ratio: 4 / 3; }
   .info { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 6px; }
   .title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .title h2 { margin: 0; font-size: 28px; font-weight: 800; }
+  .title h2 { margin: 0; font-size: 26px; font-weight: 800; }
   .tag { font-size: 15px; font-weight: 700; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
   .info p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--dim); }
   .play {
@@ -101,6 +101,20 @@
         <div class="title"><h2>小小畫家</h2><span class="tag" style="background:#dff3e6;color:#1d7a4a">著色</span></div>
         <p>選一隻動物，幫牠塗上顏色。點一下就上色，也可以用蠟筆自由畫。</p>
         <span class="play">開始畫</span>
+      </div>
+    </a>
+
+    <a class="game" href="/count-123/">
+      <svg class="art" viewBox="0 0 240 180" aria-hidden="true">
+        <rect width="240" height="180" fill="#f1e8ff"/>
+        <g fill="#ffd93d" stroke="#ffa62b" stroke-width="2.5" stroke-linejoin="round"><path d="M28 22l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"/><path d="M206 132l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/></g>
+        <path d="M62 107q-4 16 4 30" stroke="#3a2e2a" stroke-width="2.5" fill="none"/><ellipse cx="62" cy="74" rx="26" ry="32" fill="#ff4d4d" stroke="#3a2e2a" stroke-width="3.5"/><ellipse cx="53" cy="62" rx="5" ry="9" fill="#fff" opacity=".45" transform="rotate(-25 53 62)"/><text x="62" y="87" text-anchor="middle" font-size="38" font-weight="800" font-family="Arial Rounded MT Bold, Arial" fill="#fff" stroke="#3a2e2a" stroke-width="1.2">1</text><path d="M120 89q-4 16 4 30" stroke="#3a2e2a" stroke-width="2.5" fill="none"/><ellipse cx="120" cy="56" rx="26" ry="32" fill="#3a7bff" stroke="#3a2e2a" stroke-width="3.5"/><ellipse cx="111" cy="44" rx="5" ry="9" fill="#fff" opacity=".45" transform="rotate(-25 111 44)"/><text x="120" y="69" text-anchor="middle" font-size="38" font-weight="800" font-family="Arial Rounded MT Bold, Arial" fill="#fff" stroke="#3a2e2a" stroke-width="1.2">2</text><path d="M178 111q-4 16 4 30" stroke="#3a2e2a" stroke-width="2.5" fill="none"/><ellipse cx="178" cy="78" rx="26" ry="32" fill="#2bb673" stroke="#3a2e2a" stroke-width="3.5"/><ellipse cx="169" cy="66" rx="5" ry="9" fill="#fff" opacity=".45" transform="rotate(-25 169 66)"/><text x="178" y="91" text-anchor="middle" font-size="38" font-weight="800" font-family="Arial Rounded MT Bold, Arial" fill="#fff" stroke="#3a2e2a" stroke-width="1.2">3</text>
+        <g transform="translate(20 128) scale(.4)"><path d="M50 30C30 15 8 30 12 55c4 25 23 40 38 33 15 7 34-8 38-33 4-25-18-40-38-25z" fill="#ff4d4d" stroke="#3a2e2a" stroke-width="6"/><path d="M50 30c0-10 2-18 8-24" stroke="#3a2e2a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M54 18c10-10 24-8 28-2-10 8-20 8-28 2z" fill="#2bb673" stroke="#3a2e2a" stroke-width="5"/></g>
+      </svg>
+      <div class="info">
+        <div class="title"><h2>數數看</h2><span class="tag" style="background:#efe4ff;color:#6a3fb5">數字</span></div>
+        <p>數一數、找數字、比多少、戳氣球。會用聲音出題，不認字也能玩。</p>
+        <span class="play">開始玩</span>
       </div>
     </a>
   </div>
