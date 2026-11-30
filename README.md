@@ -10,5 +10,6 @@ npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 | [拼拼樂](https://npc0800-prog.github.io/puzzle/) | 用小小畫家圖案的拼圖（[原始碼](https://github.com/npc0800-prog/puzzle)） |
 | [小小超市](https://npc0800-prog.github.io/supermarket/) | 收銀遊戲：掃描、收錢、看要不要找錢（[原始碼](https://github.com/npc0800-prog/supermarket)） |
 | [撈金魚](https://npc0800-prog.github.io/goldfish/) | 夜市撈金魚：網子會破、魚會躲（[原始碼](https://github.com/npc0800-prog/goldfish)） |
+| [打地鼠](https://npc0800-prog.github.io/whack-a-mole/) | 地鼠冒出來就點一下；咕咕不能打、要找對顏色的帽子（[原始碼](https://github.com/npc0800-prog/whack-a-mole)） |
 
 加新遊戲：在 `index.html` 的 `.games` 裡多放一張 `<a class="game">` 卡片。
