@@ -403,6 +403,43 @@
     }, 1600);
   };
 
+  /* ===== 自動更新 =====
+   * 加到 iPad 主畫面的網頁 App，切回來時不會重新載入；GitHub Pages 又會讓瀏覽器快取 10 分鐘。
+   * 所以每次打開、從背景切回來時，略過快取問伺服器「這一頁最後更新的時間」，比手上這一版新就重新載入
+   * （網址加上 ?v=… 繞過快取）。進度都在 localStorage，重新載入不會不見。
+   * 5 分鐘內最多自動重新載入一次，萬一伺服器還沒全部換新，也不會一直重整。 */
+  const shownAt = Date.parse(document.lastModified);   // 手上這一版的 Last-Modified；伺服器沒給時是現在時間，就不會誤判
+  const RELOAD_KEY = "bd-reload-at";
+  let checking = false;
+  async function checkUpdate() {
+    if (checking || !/^https?:$/.test(location.protocol) || isNaN(shownAt) || navigator.onLine === false) return false;
+    checking = true;
+    try {
+      const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" });
+      const lm = Date.parse(r.headers.get("last-modified") || "");
+      if (!r.ok || isNaN(lm) || lm <= shownAt + 1000) return false;
+      if (Date.now() - (+read(RELOAD_KEY) || 0) < 5 * 60e3) return false;
+      try { localStorage.setItem(RELOAD_KEY, JSON.stringify(Date.now())); } catch (e) { return false; }   // 記不住就不要自動重整，免得一直重來
+      const note = document.createElement("div");
+      note.textContent = "有新版本，更新中…";
+      note.style.cssText = `position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100;background:#fff;color:${L};` +
+        "padding:12px 22px;border-radius:999px;font:800 20px/1.2 'PingFang TC',system-ui,sans-serif;box-shadow:0 6px 20px rgba(140,80,20,.25)";
+      document.body.appendChild(note);
+      const u = new URL(location.href);
+      u.searchParams.set("v", lm.toString(36));
+      setTimeout(() => location.replace(u.href), 700);
+      return true;
+    } catch (e) {
+      return false;   // 離線或伺服器沒回應：照常玩舊版
+    } finally {
+      checking = false;
+    }
+  }
+  Buddy.checkUpdate = checkUpdate;
+  setTimeout(checkUpdate, 1200);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+  addEventListener("pageshow", e => { if (e.persisted) checkUpdate(); });
+
   function init() { injectCss(); renderChips(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   // 從別的分頁（例如小雞的家）回來時更新星星數
