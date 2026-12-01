@@ -17,6 +17,7 @@ npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 | [打地鼠](https://npc0800-prog.github.io/whack-a-mole/) | 地鼠冒出來就點一下；咕咕不能打、要找對顏色的帽子（[原始碼](https://github.com/npc0800-prog/whack-a-mole)） |
 | [打氣球](https://npc0800-prog.github.io/balloon-pop/) | 夜市射氣球：找顏色、照數字順序打，打完挑貼紙（[原始碼](https://github.com/npc0800-prog/balloon-pop)） |
 | [彈珠台](https://npc0800-prog.github.io/marble/) | 夜市彈珠台：金屬軌道、鬱金香口袋、彈跳墊，拉彈簧練力道、加一加湊數字（[原始碼](https://github.com/npc0800-prog/marble)） |
+| [小小鋼琴](https://npc0800-prog.github.io/piano/) | 彩虹琴鍵自由彈，跟老師學小星星、兩隻老虎等兒歌（[原始碼](https://github.com/npc0800-prog/piano)） |
 | [聽音字卡](https://npc0800-prog.github.io/word-cards/) | 聽語音找字卡、記憶翻牌、圖字配對，中英文都有（[原始碼](https://github.com/npc0800-prog/word-cards)） |
 
 加新遊戲：在 `index.html` 的 `.games` 裡多放一張 `<a class="game">` 卡片。
