@@ -351,7 +351,13 @@
    *   Buddy.missionIntro(文字, 開始)    顯示任務卡，小朋友按「開始！」才開始（順便讓 iPad 可以出聲）
    *   Buddy.missionStep(n)             完成 n 個；到達目標就顯示「任務完成！回到小雞城市」 */
   const qs = new URLSearchParams(location.search);
-  const mission = qs.get("mission") ? { quest: qs.get("quest") || "", goal: Math.max(1, +qs.get("goal") || 1), n: 0, done: false } : null;
+  // embed=1：開在大富翁的小視窗裡；完成時通知外面的棋盤，不跳去小雞城市
+  const mission = qs.get("mission") ? { quest: qs.get("quest") || "", goal: Math.max(1, +qs.get("goal") || 1), n: 0, done: false, embed: qs.get("embed") === "1" } : null;
+  if (mission && mission.embed) {      // 在小視窗裡：藏起會跳離遊戲的連結（遊戲目錄、小雞的家、小雞城市）
+    const st = document.createElement("style");
+    st.textContent = 'a[href="/"], a[href="/house/"], a[href="/city/"], a[href="../"] { display: none !important; }';
+    document.head.appendChild(st);
+  }
   let chipEl = null, ovEl = null;
   function speak(text) {
     if (!("speechSynthesis" in window)) return;
@@ -375,7 +381,7 @@
   function renderMissionChip() {
     if (!mission || mission.noChip) return;
     injectCss();
-    if (!chipEl) { chipEl = document.createElement("a"); chipEl.className = "bd-mchip"; chipEl.href = "/city/"; document.body.appendChild(chipEl); }
+    if (!chipEl) { chipEl = document.createElement(mission.embed ? "span" : "a"); chipEl.className = "bd-mchip"; if (!mission.embed) chipEl.href = "/city/"; document.body.appendChild(chipEl); }
     chipEl.setAttribute("aria-label", `任務 ${Math.min(mission.n, mission.goal)}/${mission.goal}，點一下回小雞城市`);
     chipEl.innerHTML = `${chickSvg(null, "bd-head")}<span>${Math.min(mission.n, mission.goal)}/${mission.goal}</span>`;
   }
@@ -394,6 +400,14 @@
     renderMissionChip();
     if (mission.n < mission.goal) return;
     mission.done = true;
+    if (mission.embed) {
+      setTimeout(() => {
+        overlay(`<div class="bd-card">${chickSvg(null, "bd-big")}<div class="bd-t">過關了！</div></div>`);
+        chirp();
+        try { window.parent.postMessage({ type: "buddy-mission", quest: mission.quest }, location.origin); } catch (e) { /* 不是在小視窗裡 */ }
+      }, 900);
+      return;
+    }
     try { localStorage.setItem("city-result", JSON.stringify({ quest: mission.quest, at: Date.now() })); } catch (e) { /* 存不了就沒有獎勵 */ }
     setTimeout(() => {      // 先讓遊戲自己的「答對了」播完
       const ov = overlay(`<div class="bd-card">${chickSvg(null, "bd-big")}<div class="bd-t">任務完成！</div><a class="bd-go" href="/city/">回到小雞城市</a><button class="bd-stay" type="button">再玩一下</button></div>`);

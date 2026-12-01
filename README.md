@@ -19,5 +19,6 @@ npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 | [彈珠台](https://npc0800-prog.github.io/marble/) | 夜市彈珠台：金屬軌道、鬱金香口袋、彈跳墊，拉彈簧練力道、加一加湊數字（[原始碼](https://github.com/npc0800-prog/marble)） |
 | [小小鋼琴](https://npc0800-prog.github.io/piano/) | 彩虹琴鍵自由彈，跟老師學小星星、兩隻老虎等兒歌（[原始碼](https://github.com/npc0800-prog/piano)） |
 | [聽音字卡](https://npc0800-prog.github.io/word-cards/) | 聽語音找字卡、記憶翻牌、圖字配對，中英文都有（[原始碼](https://github.com/npc0800-prog/word-cards)） |
+| [小雞大富翁](https://npc0800-prog.github.io/monopoly/) | 擲骰子走格子的桌遊，闖關格會開其他小遊戲，最多 4 人，可選電腦（[原始碼](https://github.com/npc0800-prog/monopoly)） |
 
 加新遊戲：在 `index.html` 的 `.games` 裡多放一張 `<a class="game">` 卡片。
