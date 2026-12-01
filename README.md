@@ -20,6 +20,7 @@ npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 | [小小鋼琴](https://npc0800-prog.github.io/piano/) | 彩虹琴鍵自由彈，跟老師學小星星、兩隻老虎等兒歌（[原始碼](https://github.com/npc0800-prog/piano)） |
 | [聽音字卡](https://npc0800-prog.github.io/word-cards/) | 聽語音找字卡、記憶翻牌、圖字配對，中英文都有（[原始碼](https://github.com/npc0800-prog/word-cards)） |
 | [小雞大富翁](https://npc0800-prog.github.io/monopoly/) | 擲骰子走格子的桌遊，闖關格會開其他小遊戲，最多 4 人，可選電腦（[原始碼](https://github.com/npc0800-prog/monopoly)） |
+| [跟著咕咕動一動](https://npc0800-prog.github.io/move/) | 用鏡頭辨識姿勢，跟著咕咕做動作，可戴帽子眼鏡（測試版，[原始碼](https://github.com/npc0800-prog/move)） |
 | [剪刀石頭布](https://npc0800-prog.github.io/rock-paper-scissors/) | 用 iPad 鏡頭辨識手勢跟咕咕猜拳，也能學手勢、想想怎麼贏；可改用按鈕玩（[原始碼](https://github.com/npc0800-prog/rock-paper-scissors)） |
 
 加新遊戲：在 `index.html` 的 `.games` 裡多放一張 `<a class="game">` 卡片。
