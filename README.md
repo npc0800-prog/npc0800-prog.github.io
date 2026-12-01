@@ -2,6 +2,10 @@
 
 npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 
+- [小雞城市](https://npc0800-prog.github.io/city/)：和咕咕一起冒險，幫居民完成任務（就是各個小遊戲），找回城市的彩虹。
+- [小雞的家](https://npc0800-prog.github.io/house/)：用星星幫咕咕買衣服、裝飾房間。
+- `buddy.js`：所有遊戲共用的咕咕小雞、星星存錢筒、任務模式。
+
 | 遊戲 | 說明 |
 |---|---|
 | [咕咕電子雞](https://npc0800-prog.github.io/gugu-chicken/) | 從一顆蛋開始養的像素電子雞（[原始碼](https://github.com/npc0800-prog/gugu-chicken)） |
@@ -13,5 +17,6 @@ npc0800-prog 的小遊戲目錄：https://npc0800-prog.github.io/
 | [打地鼠](https://npc0800-prog.github.io/whack-a-mole/) | 地鼠冒出來就點一下；咕咕不能打、要找對顏色的帽子（[原始碼](https://github.com/npc0800-prog/whack-a-mole)） |
 | [打氣球](https://npc0800-prog.github.io/balloon-pop/) | 夜市射氣球：找顏色、照數字順序打，打完挑貼紙（[原始碼](https://github.com/npc0800-prog/balloon-pop)） |
 | [彈珠台](https://npc0800-prog.github.io/marble/) | 夜市彈珠台：金屬軌道、鬱金香口袋、彈跳墊，拉彈簧練力道、加一加湊數字（[原始碼](https://github.com/npc0800-prog/marble)） |
+| [聽音字卡](https://npc0800-prog.github.io/word-cards/) | 聽語音找字卡、記憶翻牌、圖字配對，中英文都有（[原始碼](https://github.com/npc0800-prog/word-cards)） |
 
 加新遊戲：在 `index.html` 的 `.games` 裡多放一張 `<a class="game">` 卡片。

@@ -50,7 +50,9 @@
   .layout { display: grid; gap: 18px; grid-template-columns: 1fr; }
   @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
   .stage { position: relative; border-radius: 30px; overflow: hidden; aspect-ratio: 400 / 260; box-shadow: 0 8px 0 var(--soft), 0 14px 32px var(--shadow); }
-  .stage > svg.room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage > svg.room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .stage .bd-deco { cursor: grab; }
+  .stage .bd-deco.lift { filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .25)); cursor: grabbing; }
   .stage .me { position: absolute; left: 50%; bottom: 4%; width: 46%; transform: translateX(-50%); cursor: pointer; }
   .stage .me svg { width: 100%; height: auto; display: block; }
   .stage .me.hop svg { animation: hop .55s ease-out; }
@@ -158,7 +160,7 @@ function hop() { const m = $("me"); m.classList.remove("hop"); void m.offsetWidt
 function render() {
   const st = B.state();
   $("wallet").innerHTML = `${B.STAR}<span>${st.stars}</span>`;
-  $("room").innerHTML = B.roomSvg(st.wear.room);
+  $("room").innerHTML = B.roomSvg(st.wear.room) + B.decoSvg();
   $("me").innerHTML = B.chickSvg();
   const tabs = $("tabs");
   tabs.innerHTML = "";
@@ -168,24 +170,39 @@ function render() {
     t.textContent = c.name;
     t.setAttribute("role", "tab");
     t.setAttribute("aria-selected", c.id === cat);
-    t.addEventListener("click", () => { cat = c.id; tone([[660, .07, .12]]); say(c.name); render(); });
+    t.addEventListener("click", () => { cat = c.id; tone([[660, .07, .12]]); say(c.id === "deco" ? "裝飾。買了會放進房間，可以用手指拖來拖去" : c.name); render(); });
     tabs.appendChild(t);
   }
   const box = $("items");
   box.innerHTML = "";
   for (const it of B.ITEMS.filter(i => i.cat === cat)) {
-    const owned = st.own.includes(it.id), wearing = it.cat === "room" ? st.wear.room === it.id : st.wear[it.cat] === it.id;
+    const owned = st.own.includes(it.id);
+    const wearing = it.cat === "room" ? st.wear.room === it.id : it.cat === "deco" ? !!st.deco[it.id] : st.wear[it.cat] === it.id;
     const pv = it.cat === "room"
       ? `<svg class="room" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${B.roomSvg(it.id)}</svg>`
+      : it.cat === "deco"
+      ? `<svg class="fit" viewBox="-100 -115 200 125"><g>${it.svg}</g></svg>`
       : B.chickSvg(Object.assign({ hat: null, glasses: null, neck: null }, { [it.cat]: it.id }));
     const b = document.createElement("button");
     b.className = "item" + (owned ? " owned" : "") + (wearing ? " wearing" : "") + (!owned && st.stars < it.price ? " poor" : "");
-    b.innerHTML = `<div class="pv">${pv}</div><div class="nm"></div><div class="st">${owned ? (wearing ? (it.cat === "room" ? "現在的房間" : "穿著") : (it.cat === "room" ? "換這個" : "穿上")) : `${B.STAR}${it.price}`}</div>`;
+    b.innerHTML = `<div class="pv">${pv}</div><div class="nm"></div><div class="st">${owned ? statusText(it, wearing) : `${B.STAR}${it.price}`}</div>`;
     b.querySelector(".nm").textContent = it.name;
     b.setAttribute("aria-label", `${it.name}，${owned ? "已經有了" : it.price + " 顆星星"}`);
     b.addEventListener("click", e => tap(it, b, e));
     box.appendChild(b);
   }
+  // 裝飾的預覽：依照每個東西的大小自動放大到剛好
+  box.querySelectorAll("svg.fit").forEach(svg => {
+    try {
+      const bb = svg.querySelector("g").getBBox(), pad = Math.max(bb.width, bb.height) * 0.12 + 4, size = Math.max(bb.width, bb.height) + pad * 2;
+      svg.setAttribute("viewBox", `${bb.x + bb.width / 2 - size / 2} ${bb.y + bb.height / 2 - size / 2} ${size} ${size}`);
+    } catch (e) { /* 量不到就用原本的大小 */ }
+  });
+}
+function statusText(it, on) {
+  if (it.cat === "room") return on ? "現在的房間" : "換這個";
+  if (it.cat === "deco") return on ? "在房間裡" : "放進房間";
+  return on ? "穿著" : "穿上";
 }
 function tap(it, el, e) {
   const st = B.state();
@@ -197,13 +214,21 @@ function tap(it, el, e) {
       say(`還差${r.need}顆星星，去玩遊戲賺星星吧`);
       return;
     }
-    B.wear(it.id);
+    if (it.cat !== "deco") B.wear(it.id);
     sBuy();
     burst(e.clientX, e.clientY, 30);
     const w = $("wallet"); w.classList.remove("bump"); void w.offsetWidth; w.classList.add("bump");
     render();
     hop();
-    say(`買到${it.name}了！謝謝你`);
+    say(it.cat === "deco" ? `買到${it.name}了！放在房間裡，可以用手指拖拖看` : `買到${it.name}了！謝謝你`);
+    return;
+  }
+  if (it.cat === "deco") {           // 已經有的裝飾：放進房間／收起來
+    const on = B.toggleDeco(it.id);
+    sWear();
+    render();
+    hop();
+    say(on ? `${it.name}放進房間了` : `${it.name}收起來了`);
     return;
   }
   const was = it.cat === "room" ? st.wear.room === it.id : st.wear[it.cat] === it.id;
@@ -214,6 +239,42 @@ function tap(it, el, e) {
   if (it.cat === "room") say(`搬到${it.name}了！`);
   else say(was ? `先脫下${it.name}` : `我喜歡${it.name}！`);
 }
+/* ===== 用手指拖房間裡的裝飾 ===== */
+let drag = null;
+function svgPoint(e) {
+  const svg = $("room"), pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+$("room").addEventListener("pointerdown", e => {
+  const g = e.target.closest("[data-deco]");
+  if (!g || drag) return;
+  e.preventDefault();
+  try { $("room").setPointerCapture(e.pointerId); } catch (err) { /* 照樣能拖 */ }
+  const p = svgPoint(e), pos = B.state().deco[g.dataset.deco];
+  drag = { id: g.dataset.deco, g, pid: e.pointerId, dx: pos[0] - p.x, dy: pos[1] - p.y, x: pos[0], y: pos[1] };
+  g.parentNode.appendChild(g);      // 拿起來的放到最上面
+  g.classList.add("lift");
+  tone([[520, .05, .1]]);
+});
+$("room").addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  e.preventDefault();
+  const p = svgPoint(e);
+  drag.x = Math.min(385, Math.max(15, p.x + drag.dx));
+  drag.y = Math.min(258, Math.max(30, p.y + drag.dy));
+  drag.g.setAttribute("transform", `translate(${drag.x} ${drag.y})`);
+});
+function drop(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  B.placeDeco(drag.id, drag.x, drag.y);
+  drag = null;
+  tone([[780, .06, .1]]);
+  render();
+}
+$("room").addEventListener("pointerup", drop);
+$("room").addEventListener("pointercancel", drop);
+
 const HELLO = ["你好！我是咕咕", "好癢喔！", "謝謝你陪我玩", "我好喜歡你！", "去玩遊戲，幫我賺星星好不好？", "咕咕咕！", "我今天好看嗎？"];
 $("me").addEventListener("click", () => { B.chirp(); hop(); say(HELLO[Math.floor(Math.random() * HELLO.length)]); });
 

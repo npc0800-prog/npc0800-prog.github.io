@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小雞城市">
+<meta name="theme-color" content="#fff4e0">
+<title>小雞城市</title>
+<style>
+  /* 版面：上方（遊戲中心、彩虹進度、星星、背包）＋ 一張正方形的城市地圖（點建築物，咕咕走過去）。
+     對話、背包、咕咕的家都是蓋在地圖上的卡片。和其他遊戲同一套明亮圖畫紙配色，刻意只做一種配色 */
+  :root {
+    --paper: #fff4e0;
+    --ink: #3a2e2a;
+    --dim: #8a7768;
+    --soft: #ffe3b8;
+    --edge: #f0c890;
+    --accent: #ff7a59;
+    --good: #2bb673;
+    --shadow: rgba(140, 80, 20, .18);
+    --font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --num: "Arial Rounded MT Bold", "SF Pro Rounded", "PingFang TC", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px;
+    padding-block: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right));
+  }
+  [hidden] { display: none !important; }
+  button { font-family: inherit; color: inherit; cursor: pointer; border: none; padding: 0; background: none; }
+  button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .bar .r { display: flex; gap: 10px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 54px; padding: 0 16px 0 10px; border-radius: 999px; background: #fff;
+    font: 800 22px/1 var(--num); box-shadow: 0 4px 0 var(--soft); color: var(--ink); text-decoration: none; white-space: nowrap;
+  }
+  .pill svg { width: 34px; height: 34px; flex: none; }
+  .pill small { font: 700 15px/1 var(--font); color: var(--dim); }
+  a.pill, button.pill { background: var(--soft); box-shadow: 0 4px 0 var(--edge); }
+  .pill.bump { animation: bump .45s; }
+  .rainbow-pill .pcs { display: inline-flex; gap: 3px; }
+  .rainbow-pill .pcs i { width: 16px; height: 16px; border-radius: 4px; background: #e6ddd0; display: block; }
+  .rainbow-pill .pcs i.on { background: #ff4d4d; box-shadow: inset 0 0 0 2px #c43333; }
+
+  .mapwrap { container-type: size; min-height: 0; display: grid; place-items: center; }
+  .map { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 28px; overflow: hidden;
+         box-shadow: 0 8px 0 var(--soft), 0 14px 32px var(--shadow); }
+  .map > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .spot { cursor: pointer; }
+  .spot:active { opacity: .85; }
+  .alert { animation: bob 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+  .chick { position: absolute; width: 11%; transform: translate(-50%, -88%); transition: left .7s ease-in-out, top .7s ease-in-out; pointer-events: none; z-index: 3; }
+  .chick .inner { transition: transform .2s; }
+  .chick.flip .inner { transform: scaleX(-1); }
+  .chick.walk svg { animation: hop .35s ease-in-out infinite; }
+  .chick svg { width: 100%; height: auto; display: block; }
+  .chick .say { position: absolute; bottom: 96%; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 14px; padding: 4px 10px;
+                font-size: clamp(12px, 1.8cqw, 18px); font-weight: 800; white-space: nowrap; box-shadow: 0 4px 10px var(--shadow); }
+
+  /* 對話、背包、咕咕的家 */
+  .ov { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(255, 244, 224, .82); padding: 16px; }
+  .card { background: #fff; border-radius: 32px; padding: 20px 22px 22px; width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto;
+          box-shadow: 0 14px 40px var(--shadow); display: flex; flex-direction: column; gap: 14px; animation: pop .4s cubic-bezier(.2, 1.5, .4, 1); }
+  .talk { display: flex; gap: 14px; align-items: center; }
+  .talk .face { width: 110px; height: 110px; flex: none; }
+  .talk .face svg { width: 100%; height: 100%; }
+  .talk .words { flex: 1; background: var(--paper); border-radius: 20px; padding: 12px 16px; font-size: clamp(19px, 3.2vw, 24px); font-weight: 800; line-height: 1.45; }
+  .talk .words small { display: block; font-size: 15px; color: var(--dim); font-weight: 700; margin-bottom: 2px; }
+  .rewards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .reward { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); border-radius: 16px; padding: 6px 12px 6px 6px; font: 800 20px/1 var(--num); }
+  .reward svg { width: 40px; height: 40px; }
+  .reward.new { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .big { min-width: 150px; height: 68px; padding: 0 26px; border-radius: 24px; background: var(--accent); color: #fff; font-size: 26px; font-weight: 800; box-shadow: 0 6px 0 #d85a3c; }
+  .big.soft { background: var(--soft); color: var(--ink); box-shadow: 0 6px 0 var(--edge); }
+  .big:active { transform: translateY(4px); }
+  .title { text-align: center; font-size: 30px; font-weight: 800; margin: 0; }
+  .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .bagitem { background: var(--paper); border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; }
+  .bagitem svg { width: 64px; height: 64px; }
+  .bagitem b { font: 800 20px/1 var(--num); }
+  .empty { text-align: center; color: var(--dim); font-size: 18px; }
+
+  /* 咕咕的家 */
+  .home .room { position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 400 / 260; }
+  .home .room > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .home .me { position: absolute; left: 50%; bottom: 4%; width: 44%; transform: translateX(-50%); cursor: pointer; }
+  .home .me svg { width: 100%; height: auto; display: block; }
+  .home .me.hop svg { animation: hop .5s ease-out; }
+  .home .bubble { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); background: #fff; border-radius: 16px; padding: 6px 14px; font-size: 20px; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px var(--shadow); }
+  .meters { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; font-weight: 800; font-size: 18px; }
+  .meters .m { display: flex; gap: 4px; }
+  .meters .m svg { width: 28px; height: 28px; }
+  .meters .m svg.off { opacity: .2; }
+  .foods { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .food { background: var(--paper); border-radius: 18px; padding: 6px 10px 6px 6px; display: inline-flex; align-items: center; gap: 4px; font: 800 20px/1 var(--num); box-shadow: 0 4px 0 var(--soft); }
+  .food svg { width: 52px; height: 52px; }
+  .food:active { transform: translateY(3px); }
+  .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .act { height: 72px; border-radius: 22px; background: var(--soft); box-shadow: 0 5px 0 var(--edge); font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: var(--ink); }
+  .act svg { width: 32px; height: 32px; }
+  .act:active { transform: translateY(3px); }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
+  @keyframes pop { from { transform: scale(.5); opacity: 0; } }
+  @keyframes bump { 40% { transform: scale(1.2); } }
+  @keyframes hop { 50% { transform: translateY(-10%); } }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 480px) { .pill { height: 46px; font-size: 18px; } .pill small { display: none; } .big { font-size: 22px; height: 60px; } }
+</style>
+<script src="/buddy.js"></script>
+</head>
+<body>
+  <div class="bar">
+    <a class="pill" href="/" aria-label="遊戲中心"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><small>遊戲中心</small></a>
+    <div class="r">
+      <div class="pill rainbow-pill" id="chapter" aria-label="紅色彩虹碎片"></div>
+      <div class="pill" id="stars" aria-label="星星"></div>
+      <button class="pill" id="bBag" aria-label="背包"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 18h20l4 24H10z" fill="#ff9f1c" stroke="#3a2e2a" stroke-width="3" stroke-linejoin="round"/><path d="M18 18a6 6 0 0 1 12 0" fill="none" stroke="#3a2e2a" stroke-width="3"/><rect x="18" y="26" width="12" height="8" rx="2" fill="#ffd93d" stroke="#3a2e2a" stroke-width="2.5"/></svg><span id="bagN">0</span></button>
+    </div>
+  </div>
+  <div class="mapwrap"><div class="map" id="map"><svg id="mapSvg" viewBox="0 0 1000 1000" aria-label="小雞城市地圖"></svg><div class="chick" id="chick"><div class="inner" id="chickInner"></div><div class="say" id="chickSay" hidden></div></div></div></div>
+
+  <div class="ov" id="ov" hidden><div class="card" id="card"></div></div>
+  <canvas id="fx"></canvas>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const B = window.Buddy;
+const L = "#3a2e2a";
+const sw = `stroke="${L}" stroke-width="4" stroke-linejoin="round"`;
+
+/* ===== 道具 ===== */
+const ITEMS = {
+  apple: { name: "蘋果", food: { full: 2 }, svg: `<path d="M50 30C30 15 8 30 12 55c4 25 23 40 38 33 15 7 34-8 38-33 4-25-18-40-38-25z" fill="#ff4d4d" ${sw}/><ellipse cx="32" cy="45" rx="7" ry="11" fill="#fff" opacity=".55"/><path d="M50 30c0-10 2-18 8-24" stroke="${L}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M54 18c10-10 24-8 28-2-10 8-20 8-28 2z" fill="#2bb673" ${sw}/>` },
+  bread: { name: "麵包", food: { full: 2 }, svg: `<path d="M12 56c0-30 76-30 76 0 0 8-6 10-10 10v18H22V66c-4 0-10-2-10-10z" fill="#e8b04a" ${sw}/><path d="M34 40c4 6 4 12 0 18M50 38c4 6 4 12 0 18M66 40c4 6 4 12 0 18" stroke="#a8693a" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+  corn: { name: "玉米", food: { full: 1 }, svg: `<path d="M50 90c-14-10-18-40-10-62 4-10 16-10 20 0 8 22 4 52-10 62z" fill="#ffd93d" ${sw}/><path d="M42 36h16M40 48h20M40 60h20M42 72h16M50 24v60" stroke="#e0a526" stroke-width="3"/><path d="M50 90c-18-6-30-24-28-44 10 10 18 26 28 44zM50 90c18-6 30-24 28-44-10 10-18 26-28 44z" fill="#2bb673" ${sw}/>` },
+  milk: { name: "牛奶", food: { full: 1, happy: 1 }, svg: `<path d="M28 32 40 14h20l12 18v56H28z" fill="#fff" ${sw}/><path d="M28 32h44" stroke="${L}" stroke-width="4"/><path d="M28 50h44v24H28z" fill="#5ad1f5" stroke="${L}" stroke-width="3"/>` },
+  candy: { name: "棉花糖", food: { happy: 2 }, svg: `<path d="M50 60v32" stroke="${L}" stroke-width="5" stroke-linecap="round"/><path d="M50 62c-26 0-34-22-22-34 2-14 20-20 30-10 14-6 28 6 22 20 10 12-4 24-30 24z" fill="#ff8fb8" ${sw}/><path d="M38 40c6 4 14 4 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+  sticker: { name: "星星貼紙", svg: `<rect x="10" y="10" width="80" height="80" rx="16" fill="#fff" ${sw}/><path d="M50 22l8 17 18 2-14 12 4 18-16-9-16 9 4-18-14-12 18-2z" fill="#ffd93d" stroke="#ffa62b" stroke-width="4" stroke-linejoin="round"/>` },
+  red: { name: "紅色彩虹碎片", svg: `<path d="M12 80 A42 42 0 0 1 88 80 L70 80 A24 24 0 0 0 30 80 Z" fill="#ff4d4d" ${sw}/><path d="M24 62 l6 -4 M70 58 l6 4" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>` },
+};
+const iconSvg = id => `<svg viewBox="0 0 100 100" aria-hidden="true">${ITEMS[id].svg}</svg>`;
+
+/* ===== 居民 ===== */
+const NPC = {
+  bear: { name: "熊老闆", svg: `<circle cx="22" cy="24" r="14" fill="#a8693a" ${sw}/><circle cx="78" cy="24" r="14" fill="#a8693a" ${sw}/><circle cx="50" cy="54" r="38" fill="#a8693a" ${sw}/><ellipse cx="50" cy="66" rx="17" ry="13" fill="#ffd3b0" stroke="${L}" stroke-width="3"/><circle cx="36" cy="48" r="5" fill="${L}"/><circle cx="64" cy="48" r="5" fill="${L}"/><ellipse cx="50" cy="61" rx="6" ry="4" fill="${L}"/><path d="M30 14 h40 l-4 -10 h-32z" fill="#ff4d4d" ${sw}/>` },
+  rabbit: { name: "小兔子", svg: `<ellipse cx="34" cy="22" rx="10" ry="22" fill="#fff" ${sw}/><ellipse cx="66" cy="22" rx="10" ry="22" fill="#fff" ${sw}/><ellipse cx="34" cy="24" rx="4" ry="14" fill="#ff8fb8"/><ellipse cx="66" cy="24" rx="4" ry="14" fill="#ff8fb8"/><circle cx="50" cy="60" r="34" fill="#fff" ${sw}/><circle cx="38" cy="56" r="5" fill="${L}"/><circle cx="62" cy="56" r="5" fill="${L}"/><circle cx="30" cy="68" r="6" fill="#ffc2d4"/><circle cx="70" cy="68" r="6" fill="#ffc2d4"/><ellipse cx="50" cy="66" rx="4" ry="3" fill="#ff8fb8"/>` },
+  cat: { name: "小貓", svg: `<path d="M18 40 22 8l26 20zM82 40 78 8 52 28z" fill="#ff9f1c" ${sw}/><circle cx="50" cy="54" r="38" fill="#ff9f1c" ${sw}/><circle cx="36" cy="50" r="5" fill="${L}"/><circle cx="64" cy="50" r="5" fill="${L}"/><path d="M45 62h10l-5 6z" fill="#ff8fb8" stroke="${L}" stroke-width="3"/><path d="M50 68q-4 6-10 4M50 68q4 6 10 4" stroke="${L}" stroke-width="3" fill="none"/>` },
+  dog: { name: "小狗館長", svg: `<circle cx="50" cy="52" r="36" fill="#ffd3b0" ${sw}/><path d="M18 26c-12 8-10 34 2 38 8 2 8-16 8-24 0-8-4-16-10-14zM82 26c12 8 10 34-2 38-8 2-8-16-8-24 0-8 4-16 10-14z" fill="#a8693a" ${sw}/><circle cx="38" cy="48" r="5" fill="${L}"/><circle cx="62" cy="48" r="5" fill="${L}"/><ellipse cx="50" cy="62" rx="7" ry="5" fill="${L}"/><path d="M28 18 q22 -16 44 0" stroke="#a066e8" stroke-width="8" fill="none" stroke-linecap="round"/>` },
+};
+const faceSvg = id => `<svg viewBox="0 0 100 100" aria-hidden="true">${NPC[id].svg}</svg>`;
+
+/* ===== 地點（地圖座標 1000×1000） ===== */
+const PLAZA = [500, 640];
+const PLACES = {
+  home:   { name: "咕咕的家", door: [600, 975] },   // 站在家門右邊
+  market: { name: "超市", door: [300, 600], npc: "bear", npcAt: [380, 585],
+            ask: "客人好多，我忙不過來！可以幫我結帳三位客人嗎？", goal: "幫 3 位客人結帳", drop: ["bread", "milk"],
+            url: () => "/supermarket/?mission=1&quest=market&goal=3" },
+  park:   { name: "數字遊樂園", door: [700, 590], npc: "rabbit", npcAt: [610, 585],
+            ask: "我的蘋果掉了一地！幫我數一數，答對五題好嗎？", goal: "答對 5 題", drop: ["apple", "candy"],
+            url: () => "/count-123/?mission=1&quest=park&act=count&goal=5" },
+  pond:   { name: "夜市池塘", door: [330, 800], npc: "cat", npcAt: [410, 815],
+            ask: "我想要金魚朋友，幫我撈三條魚好嗎？", goal: "撈到 3 條魚", drop: ["corn", "apple"],
+            url: () => "/goldfish/?mission=1&quest=pond&goal=3" },
+  museum: { name: "美術館", door: [680, 800], npc: "dog", npcAt: [590, 815],
+            ask: "美術館的畫褪色了！幫我把這張圖塗滿顏色好嗎？", goal: "塗滿一張圖", drop: ["sticker", "milk"],
+            url: () => `/little-painter/?mission=1&quest=museum&pic=${pickPicture()}` },
+};
+const QUESTS = ["market", "park", "pond", "museum"];
+function pickPicture() {   // 挑一張還沒塗完的圖
+  const ids = ["apple", "cat", "car", "fish", "strawberry", "chick", "rainbow", "dog"];
+  let done = {};
+  try { done = (JSON.parse(localStorage.getItem("little-painter-v1") || "{}").animals) || {}; } catch (e) { /* 忽略 */ }
+  const left = ids.filter(id => !(done[id] && done[id].done));
+  const pool = left.length ? left : ids;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* ===== 存檔 ===== */
+const KEY = "city-v1";
+let city = { seen: false, pieces: {}, bag: { apple: 1, corn: 2 }, pet: { full: 3, clean: 3, happy: 3 }, count: {}, chapter1: false, at: "home" };
+try { Object.assign(city, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* 重新開始 */ }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(city)); } catch (e) { /* 存不了也能玩 */ } }
+const bagCount = () => Object.values(city.bag).reduce((s, n) => s + n, 0);
+
+/* ===== 聲音 ===== */
+let ac = null;
+function tone(notes) {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    let t = ac.currentTime + 0.01;
+    for (const [f, d, v] of notes) {
+      if (v) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+      }
+      t += d * 0.85;
+    }
+  } catch (e) { /* 沒聲音也可以 */ }
+}
+const sTap = () => tone([[660, .07, .12], [880, .07, .1]]);
+const sStep = () => tone([[520, .05, .06]]);
+const sReward = () => tone([[523, .12, .2], [659, .12, .2], [784, .12, .2], [1047, .3, .22]]);
+const sEat = () => tone([[400, .06, .15], [0, .06, 0], [420, .06, .15], [0, .06, 0], [440, .06, .15]]);
+const sFanfare = () => tone([[523, .15, .2], [659, .15, .2], [784, .15, .2], [1047, .15, .2], [784, .12, .18], [1047, .5, .22]]);
+function say(text) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW"; u.rate = 0.95; u.pitch = 1.2;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { /* 不支援就算了 */ }
+}
+
+/* ===== 地圖 ===== */
+const RAINBOW = ["#ff4d4d", "#ff9f1c", "#ffd93d", "#2bb673", "#3a7bff", "#5b5bd6", "#a066e8"];
+function mapSvg() {
+  const lit = city.chapter1 ? 1 : 0;
+  const arcs = RAINBOW.map((c, i) => {
+    const r = 330 - i * 22;
+    return `<path d="M${500 - r} 340 A${r} ${r} 0 0 1 ${500 + r} 340" fill="none" stroke="${i < lit ? c : "#e3dcd2"}" stroke-width="22"/>`;
+  }).join("");
+  const road = d => `<path d="${d}" fill="none" stroke="#f1dbb3" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const alert = id => {
+    const p = PLACES[id], [x, y] = p.npcAt;
+    const badge = city.pieces[id] ? `<circle cx="${x + 34}" cy="${y - 96}" r="17" fill="#ff8fb8" stroke="${L}" stroke-width="3"/><path d="M${x + 34} ${y - 86} c-12 -8 -10 -18 -3 -18 2 0 3 2 3 4 0 -2 1 -4 3 -4 7 0 9 10 -3 18z" fill="#fff"/>`
+      : `<g class="alert"><circle cx="${x + 34}" cy="${y - 96}" r="19" fill="#ffd93d" stroke="${L}" stroke-width="3"/><text x="${x + 34}" y="${y - 86}" text-anchor="middle" font-size="28" font-weight="800" font-family="Arial Rounded MT Bold, Arial" fill="${L}">!</text></g>`;
+    return `<g class="spot" data-id="${id}" role="button" aria-label="${NPC[p.npc].name}"><g transform="translate(${x - 42} ${y - 84}) scale(.84)">${NPC[p.npc].svg}</g>${badge}</g>`;
+  };
+  const label = (x, y, t) => `<g><rect x="${x - t.length * 15 - 14}" y="${y - 22}" width="${t.length * 30 + 28}" height="40" rx="20" fill="#fff" stroke="${L}" stroke-width="3"/><text x="${x}" y="${y + 8}" text-anchor="middle" font-size="24" font-weight="800" fill="${L}" font-family="PingFang TC, Noto Sans TC, sans-serif">${t}</text></g>`;
+  return `
+  <rect width="1000" height="1000" fill="#bfe6ff"/>
+  <circle cx="880" cy="110" r="46" fill="#ffd93d"/>
+  <path d="M120 120 a26 26 0 0 1 48 -10 a32 32 0 0 1 58 8 a22 22 0 0 1 6 38 h-108 a20 20 0 0 1 -4 -36z" fill="#fff"/>
+  ${arcs}
+  <path d="M0 340 Q250 290 500 320 T1000 310 V1000 H0Z" fill="#a8dd7a"/>
+  ${[[80, 420], [920, 440], [120, 640], [880, 660], [60, 960], [940, 950]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="34" fill="#5fb04a"/><circle cx="${x - 22}" cy="${y + 12}" r="24" fill="#6fc057"/><rect x="${x - 6}" y="${y + 20}" width="12" height="26" fill="#a8693a"/>`).join("")}
+  ${road("M500 900 L500 640")}${road("M500 640 L300 600")}${road("M500 640 L700 590")}${road("M500 640 L330 800")}${road("M500 640 L680 800")}
+  <circle cx="500" cy="640" r="78" fill="#f1dbb3"/><circle cx="500" cy="640" r="44" fill="#7fd0ff" stroke="${L}" stroke-width="4"/><path d="M500 600 q-12 20 0 40 q12 -20 0 -40" fill="#bfe6ff" stroke="${L}" stroke-width="3"/>
+
+  <g class="spot" data-id="market" role="button" aria-label="超市">
+    <rect x="130" y="420" width="250" height="160" rx="14" fill="#fff4e0" ${sw}/>
+    <path d="M118 420 h274 l-12 -40 h-250z" fill="#ff4d4d" ${sw}/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${138 + i * 44} 420 q22 26 44 0" fill="${i % 2 ? "#ff4d4d" : "#fff"}" ${sw}/>`).join("")}
+    <rect x="160" y="470" width="80" height="60" rx="8" fill="#bfe6ff" ${sw}/><rect x="262" y="480" width="70" height="100" rx="8" fill="#a8693a" ${sw}/>
+    <g transform="translate(168 486) scale(.3)">${ITEMS.apple.svg}</g><g transform="translate(200 486) scale(.3)">${ITEMS.bread.svg}</g>
+    ${label(255, 368, "超市")}
+  </g>
+
+  <g class="spot" data-id="park" role="button" aria-label="數字遊樂園">
+    <path d="M760 560 L800 420 L840 560" fill="none" stroke="${L}" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="800" cy="420" r="120" fill="none" stroke="#a066e8" stroke-width="10"/>
+    ${[...Array(8).keys()].map(i => { const a = i * Math.PI / 4, x = 800 + Math.cos(a) * 120, y = 420 + Math.sin(a) * 120; return `<path d="M800 420 L${x} ${y}" stroke="#a066e8" stroke-width="5"/><rect x="${x - 20}" y="${y - 4}" width="40" height="32" rx="8" fill="${RAINBOW[i % 7]}" ${sw}/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" font-family="Arial Rounded MT Bold, Arial">${i + 1}</text>`; }).join("")}
+    <circle cx="800" cy="420" r="16" fill="#ffd93d" ${sw}/>
+    ${label(800, 600, "數字遊樂園")}
+  </g>
+
+  <g class="spot" data-id="pond" role="button" aria-label="夜市池塘">
+    <ellipse cx="200" cy="820" rx="150" ry="86" fill="#3a7bff" ${sw}/><ellipse cx="200" cy="820" rx="132" ry="72" fill="#7fd0ff"/>
+    ${[[150, 800, 0], [230, 840, 180], [250, 795, 20]].map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M14 0 30 -11v22z" fill="${["#ff7a3c", "#ffd2c4", "#ffb21a"][i]}" ${sw}/><ellipse rx="18" ry="11" fill="${["#ff5a3c", "#fff", "#ffcf3a"][i]}" ${sw}/><circle cx="-8" cy="-3" r="3" fill="${L}"/></g>`).join("")}
+    <path d="M70 700 Q200 660 330 700" fill="none" stroke="${L}" stroke-width="3"/>
+    ${[100, 160, 230, 290].map((x, i) => `<ellipse cx="${x}" cy="${690 - Math.sin((x - 70) / 260 * Math.PI) * 30 + 18}" rx="14" ry="18" fill="${i % 2 ? "#ff4d4d" : "#ffd93d"}" ${sw}/>`).join("")}
+    ${label(200, 930, "夜市池塘")}
+  </g>
+
+  <g class="spot" data-id="museum" role="button" aria-label="美術館">
+    <path d="M660 740 L800 670 L940 740 Z" fill="#a066e8" ${sw}/>
+    <rect x="672" y="740" width="256" height="140" fill="#fff" ${sw}/>
+    ${[700, 760, 840, 900].map(x => `<rect x="${x - 12}" y="752" width="24" height="118" fill="#e9e3f7" ${sw}/>`).join("")}
+    <rect x="776" y="790" width="48" height="90" rx="6" fill="#a8693a" ${sw}/>
+    <g transform="translate(772 694)"><ellipse cx="28" cy="20" rx="28" ry="20" fill="#ffd3b0" ${sw}/><circle cx="16" cy="14" r="5" fill="#ff4d4d"/><circle cx="30" cy="10" r="5" fill="#3a7bff"/><circle cx="42" cy="18" r="5" fill="#2bb673"/></g>
+    ${label(800, 930, "美術館")}
+  </g>
+
+  <g class="spot" data-id="home" role="button" aria-label="咕咕的家">
+    <rect x="430" y="880" width="140" height="100" rx="10" fill="#ffe9c4" ${sw}/>
+    <path d="M412 886 L500 816 L588 886 Z" fill="#ff7a59" ${sw}/>
+    <rect x="482" y="920" width="36" height="60" rx="6" fill="#a8693a" ${sw}/>
+    <rect x="444" y="904" width="28" height="26" rx="4" fill="#bfe6ff" ${sw}/><rect x="528" y="904" width="28" height="26" rx="4" fill="#bfe6ff" ${sw}/>
+    <path d="M490 850 c-6 -6 -6 -12 0 -12 3 0 4 2 4 4 0 -2 1 -4 4 -4 6 0 6 6 0 12 l-4 4z" fill="#ff4d6d" transform="translate(4 0)"/>
+  </g>
+  ${QUESTS.map(alert).join("")}`;
+}
+function renderMap() {
+  $("mapSvg").innerHTML = mapSvg();
+  $("mapSvg").querySelectorAll(".spot").forEach(g => g.addEventListener("click", () => go(g.dataset.id)));
+}
+
+/* ===== 上方資訊 ===== */
+function renderBar() {
+  const n = QUESTS.filter(q => city.pieces[q]).length;
+  $("chapter").innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 36a18 18 0 0 1 36 0" fill="none" stroke="#ff4d4d" stroke-width="6"/><path d="M13 36a11 11 0 0 1 22 0" fill="none" stroke="${city.chapter1 ? "#ff9f1c" : "#e3dcd2"}" stroke-width="6"/></svg>` +
+    (city.chapter1 ? `<small>下一章：橘色</small>` : `<span class="pcs">${QUESTS.map(q => `<i class="${city.pieces[q] ? "on" : ""}"></i>`).join("")}</span>`);
+  $("stars").innerHTML = `${B ? B.STAR : ""}<span>${B ? B.stars : 0}</span>`;
+  $("bagN").textContent = bagCount();
+}
+
+/* ===== 咕咕在地圖上走路 ===== */
+function placeChick(pt) {
+  const c = $("chick");
+  c.style.left = pt[0] / 10 + "%";
+  c.style.top = pt[1] / 10 + "%";
+}
+let walking = false;
+function walkTo(id, done) {
+  const target = PLACES[id].door, from = PLACES[city.at] ? PLACES[city.at].door : PLACES.home.door;
+  const pts = city.at === id ? [] : [PLAZA, target];
+  const c = $("chick");
+  if (!pts.length) { done(); return; }
+  walking = true;
+  c.classList.add("walk");
+  let prev = from;
+  const stepTo = i => {
+    if (i >= pts.length) { c.classList.remove("walk"); walking = false; city.at = id; save(); done(); return; }
+    const p = pts[i];
+    c.classList.toggle("flip", p[0] < prev[0] - 2);
+    placeChick(p);
+    sStep();
+    prev = p;
+    setTimeout(() => stepTo(i + 1), 720);
+  };
+  stepTo(0);
+}
+function chickSay(text) {
+  const s = $("chickSay");
+  if (!text) { s.hidden = true; return; }
+  s.textContent = text;
+  s.hidden = false;
+}
+function needText() {
+  if (city.pet.full <= 1) return "肚子餓了…";
+  if (city.pet.clean <= 1) return "想洗澡";
+  return "";
+}
+function renderChick() {
+  $("chickInner").innerHTML = B ? B.chickSvg() : "";
+  placeChick(PLACES[city.at] ? PLACES[city.at].door : PLACES.home.door);
+  chickSay(needText());
+}
+
+/* ===== 對話卡 ===== */
+function open(html) { $("card").innerHTML = html; $("ov").hidden = false; }
+function close() { $("ov").hidden = true; }
+$("ov").addEventListener("click", e => { if (e.target === $("ov")) close(); });
+
+function go(id) {
+  if (walking) return;
+  sTap();
+  walkTo(id, () => {
+    if (id === "home") openHome();
+    else openQuest(id);
+  });
+}
+function openQuest(id) {
+  const p = PLACES[id], npc = NPC[p.npc];
+  const first = !city.pieces[id];
+  const drops = p.drop.map(d => `<span class="reward">${iconSvg(d)}</span>`).join("");
+  open(`<div class="talk"><div class="face">${faceSvg(p.npc)}</div><div class="words"><small>${npc.name}</small>${p.ask}</div></div>
+    <div class="rewards"><span class="reward">${B ? B.STAR.replace('class="bd-star"', "") : ""}+3</span>${drops}${first ? `<span class="reward">${iconSvg("red")}</span>` : ""}</div>
+    <div class="row"><button class="big" id="bGo">出發！</button><button class="big soft" id="bLater">等一下</button></div>`);
+  say(`${npc.name}：${p.ask}`);
+  $("bGo").addEventListener("click", () => { sTap(); location.href = p.url(); });
+  $("bLater").addEventListener("click", () => { sTap(); close(); });
+}
+
+/* ===== 任務完成回來：給獎勵 ===== */
+function checkResult() {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem("city-result") || "null"); } catch (e) { /* 忽略 */ }
+  if (!r || !PLACES[r.quest] || !PLACES[r.quest].npc || Date.now() - r.at > 30 * 60 * 1000) return;
+  localStorage.removeItem("city-result");
+  const id = r.quest, p = PLACES[id], npc = NPC[p.npc];
+  const got = [p.drop[0], p.drop[Math.random() < 0.5 ? 0 : 1]];
+  const piece = !city.pieces[id];
+  for (const g of got) city.bag[g] = (city.bag[g] || 0) + 1;
+  if (piece) { city.pieces[id] = true; city.bag.red = (city.bag.red || 0) + 1; }
+  city.count[id] = (city.count[id] || 0) + 1;
+  // 冒險回來會有點餓、有點髒（不會變壞，只是想回家）
+  city.pet.full = Math.max(0, city.pet.full - 1);
+  city.pet.clean = Math.max(0, city.pet.clean - 1);
+  city.pet.happy = Math.min(5, city.pet.happy + 1);
+  city.at = id;
+  save();
+  if (B) B.add(3);
+  renderAll();
+  const items = [...got, ...(piece ? ["red"] : [])];
+  open(`<div class="talk"><div class="face">${faceSvg(p.npc)}</div><div class="words"><small>${npc.name}</small>謝謝你！這些送給你！</div></div>
+    <div class="rewards">${items.map((g, i) => `<span class="reward new" style="animation-delay:${0.3 + i * 0.25}s">${iconSvg(g)}<span>${ITEMS[g].name}</span></span>`).join("")}</div>
+    <div class="row"><button class="big" id="bOk">好！</button></div>`);
+  sReward();
+  say(`${npc.name}：謝謝你！${piece ? "還有一塊紅色彩虹碎片！" : ""}`);
+  burst(innerWidth / 2, innerHeight / 2, 30);
+  $("bOk").addEventListener("click", () => {
+    sTap();
+    close();
+    const n = QUESTS.filter(q => city.pieces[q]).length;
+    if (n === QUESTS.length && !city.chapter1) setTimeout(chapterDone, 400);
+    else if (needText()) { chickSay(needText()); say("咕咕說：" + needText() + "，回家照顧我好嗎？"); }
+  });
+}
+function chapterDone() {
+  city.chapter1 = true;
+  city.bag.sticker = (city.bag.sticker || 0) + 1;
+  save();
+  if (B) B.add(10);
+  renderAll();
+  sFanfare();
+  for (let i = 0; i < 8; i++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * 0.5, 26), i * 180);
+  open(`<p class="title">找回紅色彩虹了！</p>
+    <div class="talk"><div class="face">${B ? B.chickSvg() : ""}</div><div class="words"><small>咕咕</small>天空的彩虹亮起紅色了！謝謝你幫助大家。下一章，我們去找橘色彩虹！</div></div>
+    <div class="row"><button class="big" id="bOk">好耶！</button></div>`);
+  say("找回紅色彩虹了！謝謝你幫助大家。下一章，我們去找橘色彩虹！");
+  $("bOk").addEventListener("click", () => { sTap(); close(); });
+}
+
+/* ===== 背包 ===== */
+$("bBag").addEventListener("click", () => {
+  sTap();
+  const ids = Object.keys(ITEMS).filter(id => city.bag[id] > 0);
+  open(`<p class="title">背包</p>
+    ${ids.length ? `<div class="bag">${ids.map(id => `<div class="bagitem">${iconSvg(id)}<span>${ITEMS[id].name}</span><b>× ${city.bag[id]}</b></div>`).join("")}</div>` : `<p class="empty">背包空空的，去幫居民的忙吧！</p>`}
+    <p class="empty">食物可以回家餵咕咕吃</p>
+    <div class="row"><button class="big soft" id="bOk">關起來</button></div>`);
+  say("背包");
+  $("bOk").addEventListener("click", () => { sTap(); close(); });
+});
+
+/* ===== 咕咕的家：餵食、洗澡、摸摸、換衣服 ===== */
+const ICON = {
+  full: `<svg viewBox="0 0 100 100">${ITEMS.apple.svg}</svg>`,
+  clean: `<svg viewBox="0 0 100 100"><path d="M50 10c-16 24-26 38-26 52a26 26 0 0 0 52 0c0-14-10-28-26-52z" fill="#5ad1f5" ${sw}/></svg>`,
+  happy: `<svg viewBox="0 0 100 100"><path d="M50 86C20 66 8 48 14 30c6-16 26-18 36-4 10-14 30-12 36 4 6 18-6 36-36 56z" fill="#ff8fb8" ${sw}/></svg>`,
+};
+function meterRow(label, key) {
+  return `<span>${label}</span><span class="m">${[0, 1, 2, 3, 4].map(i => ICON[key].replace("<svg ", `<svg class="${i < city.pet[key] ? "" : "off"}" `)).join("")}</span>`;
+}
+function openHome(silent) {
+  const foods = Object.keys(ITEMS).filter(id => ITEMS[id].food && city.bag[id] > 0);
+  open(`<div class="home">
+      <div class="room"><svg class="bg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">${B ? B.roomSvg(B.state().wear.room) + B.decoSvg() : ""}</svg>
+        <div class="bubble" id="homeSay"></div><div class="me" id="homeMe" role="button" aria-label="摸摸咕咕">${B ? B.chickSvg() : ""}</div></div>
+    </div>
+    <div class="meters">${meterRow("肚子", "full")}${meterRow("乾淨", "clean")}${meterRow("開心", "happy")}</div>
+    <div class="foods" id="foods">${foods.length ? foods.map(id => `<button class="food" data-id="${id}" aria-label="餵${ITEMS[id].name}">${iconSvg(id)}× ${city.bag[id]}</button>`).join("") : `<p class="empty">背包裡沒有食物，去幫居民的忙就會拿到喔！</p>`}</div>
+    <div class="acts">
+      <button class="act" id="bBath">${ICON.clean}洗澡</button>
+      <a class="act" href="/house/">${B ? B.chickSvg().replace("<svg ", '<svg style="width:40px;height:40px" ') : ""}換衣服</a>
+      <button class="act" id="bOut">出門</button>
+    </div>`);
+  const talk = t => { $("homeSay").textContent = t; say(t); };
+  const hop = () => { const m = $("homeMe"); m.classList.remove("hop"); void m.offsetWidth; m.classList.add("hop"); };
+  if (!silent) talk(city.pet.full <= 2 ? "肚子餓了，可以給我吃東西嗎？" : city.pet.clean <= 2 ? "我想洗澡！" : "回家了！好開心");
+  $("homeMe").addEventListener("click", () => {
+    if (B) B.chirp();
+    hop();
+    city.pet.happy = Math.min(5, city.pet.happy + 1);
+    save();
+    refreshHome();
+    talk(["好癢喔！", "我好喜歡你", "咕咕咕！", "謝謝你陪我"][Math.floor(Math.random() * 4)]);
+  });
+  $("foods").querySelectorAll(".food").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.id, f = ITEMS[id].food;
+    if ((f.full || 0) > 0 && city.pet.full >= 5 && !f.happy) { talk("我吃飽了！"); return; }
+    city.bag[id]--;
+    city.pet.full = Math.min(5, city.pet.full + (f.full || 0));
+    city.pet.happy = Math.min(5, city.pet.happy + (f.happy || 0));
+    save();
+    sEat();
+    hop();
+    const r = b.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top, 12);
+    talk(`${ITEMS[id].name}好好吃！`);
+    renderBar();
+    refreshHome();
+  }));
+  $("bBath").addEventListener("click", e => {
+    city.pet.clean = 5;
+    city.pet.happy = Math.min(5, city.pet.happy + 1);
+    save();
+    tone([[900, .08, .12], [1200, .08, .12], [1500, .12, .12]]);
+    hop();
+    burst(e.clientX, e.clientY - 80, 16);
+    talk("洗得香噴噴！");
+    refreshHome();
+  });
+  $("bOut").addEventListener("click", () => { sTap(); close(); renderChick(); });
+}
+/* 重畫咕咕的家（數值改變後），保留剛剛說的話、不要再說一次 */
+function refreshHome() { const s = $("homeSay").textContent; openHome(true); $("homeSay").textContent = s; }
+
+/* ===== 第一次來：故事開場 ===== */
+function intro() {
+  open(`<p class="title">小雞城市</p>
+    <div class="talk"><div class="face">${B ? B.chickSvg() : ""}</div><div class="words"><small>咕咕</small>糟糕！城市的彩虹不見了，大家都好難過。我們一起幫助居民，把彩虹找回來吧！</div></div>
+    <div class="row"><button class="big" id="bOk">出發！</button></div>`);
+  $("bOk").addEventListener("click", () => {
+    say("糟糕！城市的彩虹不見了。我們一起幫助居民，把彩虹找回來吧！先去找有驚嘆號的朋友。");
+    city.seen = true;
+    save();
+    close();
+  });
+}
+
+/* ===== 彩帶 ===== */
+const fx = $("fx"), fctx = fx.getContext("2d");
+let bits = [], running = false;
+function burst(x, y, n) {
+  const cols = ["#ff4d4d", "#ffd93d", "#2bb673", "#3a7bff", "#a066e8", "#ff8fb8"];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 46, c: cols[i % cols.length], s: 4 + Math.random() * 5 });
+  }
+  if (!running) { running = true; requestAnimationFrame(step); }
+}
+function step() {
+  const d = window.devicePixelRatio || 1;
+  if (fx.width !== innerWidth * d) { fx.width = innerWidth * d; fx.height = innerHeight * d; }
+  fctx.setTransform(d, 0, 0, d, 0, 0);
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(b => b.life-- > 0);
+  for (const b of bits) { b.vy += 0.2; b.x += b.vx; b.y += b.vy; fctx.globalAlpha = Math.min(1, b.life / 12); fctx.fillStyle = b.c; fctx.beginPath(); fctx.arc(b.x, b.y, b.s, 0, Math.PI * 2); fctx.fill(); }
+  fctx.globalAlpha = 1;
+  if (bits.length) requestAnimationFrame(step); else { running = false; fctx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+
+/* ===== 開始 ===== */
+function renderAll() { renderMap(); renderBar(); renderChick(); }
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+addEventListener("pageshow", () => {
+  try { Object.assign(city, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* 忽略 */ }
+  renderAll();
+  if (!city.seen) intro();
+  else checkResult();
+});
+</script>
+</body>
+</html>

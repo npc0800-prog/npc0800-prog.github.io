@@ -86,6 +86,51 @@
       back: `<path d="M46 118 Q14 192 36 198 L164 198 Q186 192 154 118 Z" fill="#ff4d4d" ${sw}/>`,
       svg: `<path d="M58 146 Q100 166 142 146" fill="none" stroke="#ffd93d" stroke-width="8" stroke-linecap="round"/>${star(100, 160, 9, "#ffd93d")}` },
 
+    /* 裝飾：畫在原點（底部中央），放在房間（400×260）裡的 def 位置；under 是地上鋪的東西，畫在最下面 */
+    { id: "pot", cat: "deco", name: "花盆", price: 3, def: [62, 242],
+      svg: `<path d="M0 -30 V-62 M0 -42 L-15 -56 M0 -46 L15 -60" stroke="#2bb673" stroke-width="4" stroke-linecap="round"/>` +
+           [[-15, -58, "#ff8fb8"], [15, -62, "#ffd93d"], [0, -66, "#ff4d4d"]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="${L}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`).join("") +
+           `<path d="M-17 0 L-21 -26 H21 L17 0Z" fill="#e07a4a" ${sw}/><rect x="-25" y="-33" width="50" height="9" rx="3" fill="#c9653a" ${sw}/>` },
+    { id: "balloons", cat: "deco", name: "氣球", price: 3, def: [345, 236],
+      svg: `<path d="M0 0 L-18 -56 M0 0 L0 -74 M0 0 L18 -58" stroke="${L}" stroke-width="2"/>` +
+           [[-18, -70, "#ff4d4d"], [0, -90, "#ffd93d"], [18, -72, "#3a7bff"]].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="16" fill="${c}" stroke="${L}" stroke-width="3"/><ellipse cx="${x - 4}" cy="${y - 6}" rx="3" ry="5" fill="#fff" opacity=".6"/>`).join("") },
+    { id: "ball", cat: "deco", name: "海灘球", price: 3, def: [135, 250],
+      svg: `<circle cx="0" cy="-15" r="15" fill="#fff" ${sw}/><path d="M0 -30 A15 15 0 0 1 13 -22 L0 -15Z" fill="#ff4d4d"/><path d="M15 -12 A15 15 0 0 1 4 0 L0 -15Z" fill="#3a7bff"/><path d="M-9 -2 A15 15 0 0 1 -15 -18 L0 -15Z" fill="#ffd93d"/><circle cx="0" cy="-15" r="15" fill="none" stroke="${L}" stroke-width="3"/>` },
+    { id: "mat", cat: "deco", name: "野餐墊", price: 4, def: [200, 252], under: true,
+      svg: `<ellipse cx="0" cy="-8" rx="72" ry="16" fill="#ff8fb8" ${sw}/><path d="M-48 -18 L-38 3 M-24 -22 L-16 6 M0 -24 V7 M24 -22 L16 6 M48 -18 L38 3 M-66 -8 H66" stroke="#fff" stroke-width="4" opacity=".75"/>` },
+    { id: "teddy", cat: "deco", name: "玩具熊", price: 5, def: [272, 248],
+      svg: `<ellipse cx="-16" cy="-24" rx="7" ry="10" fill="#c98f52" ${sw}/><ellipse cx="16" cy="-24" rx="7" ry="10" fill="#c98f52" ${sw}/><ellipse cx="0" cy="-20" rx="18" ry="20" fill="#c98f52" ${sw}/>` +
+           `<circle cx="-12" cy="-62" r="7" fill="#c98f52" ${sw}/><circle cx="12" cy="-62" r="7" fill="#c98f52" ${sw}/><circle cx="0" cy="-50" r="16" fill="#c98f52" ${sw}/><ellipse cx="0" cy="-45" rx="7" ry="5" fill="#ffe0bd"/>` +
+           `<circle cx="-6" cy="-53" r="2.5" fill="${L}"/><circle cx="6" cy="-53" r="2.5" fill="${L}"/><circle cx="0" cy="-46" r="2.5" fill="${L}"/><path d="M-8 -34 h16" stroke="#ff4d4d" stroke-width="5" stroke-linecap="round"/>` },
+    { id: "lights", cat: "deco", name: "彩色燈串", price: 6, def: [200, 34],
+      svg: `<path d="M-95 -8 Q0 24 95 -8" stroke="${L}" stroke-width="2.5" fill="none"/>` +
+           [...Array(9).keys()].map(i => { const t = i / 8, x = -95 + 190 * t, y = -8 + 2 * (1 - t) * t * 32 + 4; return `<ellipse cx="${x.toFixed(1)}" cy="${(y + 6).toFixed(1)}" rx="5" ry="7" fill="${["#ff4d4d", "#ffd93d", "#2bb673", "#3a7bff", "#a066e8"][i % 5]}" stroke="${L}" stroke-width="2"/>`; }).join("") },
+    { id: "shelf", cat: "deco", name: "書架", price: 8, def: [40, 240],
+      svg: `<rect x="-30" y="-84" width="60" height="84" rx="4" fill="#c98f52" ${sw}/><path d="M-30 -56 H30 M-30 -28 H30" stroke="${L}" stroke-width="4"/>` +
+           // 書：[x, 寬, 高, 顏色, 第幾層]，站在層板上
+           [[-24, 8, 22, "#ff4d4d", 0], [-14, 9, 20, "#3a7bff", 0], [-3, 7, 23, "#ffd93d", 0], [6, 10, 18, "#2bb673", 0],
+            [-24, 10, 22, "#a066e8", 1], [-12, 8, 19, "#ff9f1c", 1], [-2, 9, 22, "#5ad1f5", 1], [9, 9, 17, "#ff8fb8", 1]]
+             .map(([x, w, h, c, s]) => `<rect x="${x}" y="${(s ? -28 : -56) - h}" width="${w}" height="${h}" fill="${c}" stroke="${L}" stroke-width="2"/>`).join("") },
+    { id: "bed", cat: "deco", name: "小床", price: 10, def: [322, 250],
+      svg: `<rect x="-56" y="-62" width="14" height="62" rx="4" fill="#c98f52" ${sw}/><rect x="-50" y="-32" width="104" height="26" rx="6" fill="#c98f52" ${sw}/><rect x="-46" y="-6" width="8" height="6" fill="#a8693a"/><rect x="42" y="-6" width="8" height="6" fill="#a8693a"/>` +
+           `<ellipse cx="-28" cy="-38" rx="16" ry="9" fill="#fff" ${sw}/><path d="M-14 -46 H50 Q56 -46 56 -38 V-30 H-14Z" fill="#5ad1f5" ${sw}/><path d="M4 -46 V-30 M24 -46 V-30 M44 -46 V-30" stroke="#fff" stroke-width="3" opacity=".7"/>` },
+    { id: "tank", cat: "deco", name: "魚缸", price: 10, def: [96, 246],
+      svg: `<rect x="-34" y="-30" width="68" height="30" rx="4" fill="#c98f52" ${sw}/><rect x="-38" y="-84" width="76" height="54" rx="6" fill="#a8ddff" ${sw}/><rect x="-38" y="-84" width="76" height="12" fill="#fff" opacity=".5"/>` +
+           `<g transform="translate(-8 -56)"><path d="M10 0 22 -8v16z" fill="#ff7a3c" stroke="${L}" stroke-width="2"/><ellipse rx="12" ry="8" fill="#ff5a3c" stroke="${L}" stroke-width="2"/><circle cx="-5" cy="-2" r="2" fill="${L}"/></g>` +
+           `<g transform="translate(14 -42) scale(-.8 .8)"><path d="M10 0 22 -8v16z" fill="#ffb21a" stroke="${L}" stroke-width="2"/><ellipse rx="12" ry="8" fill="#ffcf3a" stroke="${L}" stroke-width="2"/><circle cx="-5" cy="-2" r="2" fill="${L}"/></g>` +
+           `<circle cx="20" cy="-70" r="3" fill="#fff"/><circle cx="24" cy="-62" r="2" fill="#fff"/><path d="M-28 -32 q4 -10 0 -16 M-20 -32 q4 -8 0 -12" stroke="#2bb673" stroke-width="3" fill="none"/>` },
+    { id: "tent", cat: "deco", name: "帳篷", price: 12, def: [330, 246],
+      svg: `<path d="M-50 0 L0 -84 L50 0Z" fill="#ff9f1c" ${sw}/><path d="M-25 -42 L0 -84 L25 -42" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/><path d="M-16 0 L0 -40 L16 0Z" fill="#a8693a" ${sw}/>` +
+           `<path d="M0 -84 V-104" stroke="${L}" stroke-width="3"/><path d="M0 -104 L18 -98 L0 -92Z" fill="#ff4d4d" ${sw}/>` },
+    { id: "slide", cat: "deco", name: "溜滑梯", price: 12, def: [62, 248],
+      svg: `<path d="M-42 0 V-82 M-26 0 V-82" stroke="${L}" stroke-width="4"/><path d="M-42 -16 H-26 M-42 -34 H-26 M-42 -52 H-26 M-42 -70 H-26" stroke="${L}" stroke-width="3"/>` +
+           `<rect x="-46" y="-90" width="34" height="9" rx="3" fill="#3a7bff" ${sw}/><path d="M-14 -88 Q14 -78 34 0 L48 0 Q26 -86 -14 -100Z" fill="#ff4d4d" ${sw}/>` },
+    { id: "castle", cat: "deco", name: "城堡", price: 15, def: [330, 250],
+      svg: `<rect x="-42" y="-58" width="84" height="58" fill="#ffd6e7" ${sw}/><rect x="-58" y="-82" width="24" height="82" fill="#ffc2d9" ${sw}/><rect x="34" y="-82" width="24" height="82" fill="#ffc2d9" ${sw}/>` +
+           `<path d="M-58 -82 v-8 h6 v8 h6 v-8 h6 v8 h6 v-8 M34 -82 v-8 h6 v8 h6 v-8 h6 v8 h6 v-8" fill="none" stroke="${L}" stroke-width="3"/>` +
+           `<path d="M-12 0 V-24 A12 12 0 0 1 12 -24 V0Z" fill="#a8693a" ${sw}/><circle cx="-46" cy="-56" r="5" fill="#bfe6ff" stroke="${L}" stroke-width="2"/><circle cx="46" cy="-56" r="5" fill="#bfe6ff" stroke="${L}" stroke-width="2"/>` +
+           `<path d="M-46 -90 V-106 M46 -90 V-106" stroke="${L}" stroke-width="3"/><path d="M-46 -106 l14 5 l-14 5z M46 -106 l14 5 l-14 5z" fill="#a066e8" stroke="${L}" stroke-width="2"/>` },
+
     { id: "garden", cat: "room", name: "花園", price: 0 },
     { id: "beach", cat: "room", name: "海邊", price: 5 },
     { id: "night", cat: "room", name: "星空", price: 8 },
@@ -93,7 +138,7 @@
     { id: "space", cat: "room", name: "太空", price: 15 },
   ];
   const CATS = [
-    { id: "hat", name: "帽子" }, { id: "glasses", name: "眼鏡" }, { id: "neck", name: "脖子" }, { id: "room", name: "房間" },
+    { id: "hat", name: "帽子" }, { id: "glasses", name: "眼鏡" }, { id: "neck", name: "脖子" }, { id: "deco", name: "裝飾" }, { id: "room", name: "房間" },
   ];
   const byId = id => ITEMS.find(i => i.id === id);
 
@@ -125,6 +170,13 @@
     }
   }
 
+  /* 房間裡擺好的裝飾（座標和 roomSvg 一樣是 400×260）；地墊先畫，其他依照前後（y）排，越前面越晚畫 */
+  function decoSvg() {
+    const placed = Object.entries(state.deco || {}).map(([id, p]) => ({ it: byId(id), p })).filter(d => d.it && d.it.cat === "deco");
+    placed.sort((a, b) => (b.it.under ? 1 : 0) - (a.it.under ? 1 : 0) || a.p[1] - b.p[1]);
+    return placed.map(({ it, p }) => `<g class="bd-deco" data-deco="${it.id}" transform="translate(${p[0]} ${p[1]})">${it.svg}</g>`).join("");
+  }
+
   /* 小雞（穿上 outfit），回傳 <svg> 字串 */
   function chickSvg(outfit, cls = "") {
     const o = outfit || state.wear;
@@ -137,6 +189,7 @@
   function read(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   let state = Object.assign({ stars: 0, earned: 0, own: ["garden"], wear: { hat: null, glasses: null, neck: null, room: "garden" }, imported: false }, read(KEY) || {});
   state.wear = Object.assign({ hat: null, glasses: null, neck: null, room: "garden" }, state.wear || {});
+  state.deco = state.deco || {};     // 擺在房間的裝飾：{ id: [x, y] }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 存不了也能玩 */ } }
   /* 第一次：把各遊戲原本的星星、完成的作品換算進來 */
   if (!state.imported) {
@@ -173,7 +226,23 @@
   @keyframes bd-jump { 40% { transform: translateY(-22px) rotate(-6deg); } }
   @keyframes bd-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
   .bd-eyes { transform-box: fill-box; transform-origin: center; animation: bd-blink 4s infinite; }
-  @media (prefers-reduced-motion: reduce) { .bd-toast, .bd-toast .bd-chick, .bd-eyes { animation: none !important; transition: none !important; } }`;
+  .bd-ov { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(255, 244, 224, .85); padding: 20px; }
+  .bd-ov[hidden] { display: none; }
+  .bd-card { background: #fff; border-radius: 32px; padding: 20px 28px 26px; max-width: 460px; width: 100%; text-align: center; display: flex; flex-direction: column;
+    align-items: center; gap: 10px; box-shadow: 0 14px 40px rgba(140, 80, 20, .25); font-family: "PingFang TC", "Noto Sans TC", system-ui, sans-serif; color: ${L};
+    animation: bd-pop .45s cubic-bezier(.2, 1.5, .4, 1); }
+  .bd-card .bd-big { width: 150px; height: 150px; }
+  .bd-card .bd-t { font-size: 34px; font-weight: 800; color: #ff6b6b; letter-spacing: .08em; }
+  .bd-card .bd-m { font-size: 26px; font-weight: 800; line-height: 1.4; }
+  .bd-card .bd-go { display: inline-flex; align-items: center; justify-content: center; min-width: 220px; height: 72px; padding: 0 28px; margin-top: 6px; border: none;
+    border-radius: 26px; background: #ff7a59; color: #fff; font-family: inherit; font-size: 28px; font-weight: 800; line-height: 1; text-decoration: none; box-shadow: 0 6px 0 #d85a3c; cursor: pointer; }
+  .bd-card .bd-stay { border: none; background: none; color: #8a7768; font-family: inherit; font-size: 18px; font-weight: 700; padding: 10px; cursor: pointer; }
+  .bd-mchip { position: fixed; z-index: 55; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 16px 4px 4px; border-radius: 999px; background: #fff; color: ${L}; text-decoration: none;
+    font: 800 24px/1 "Arial Rounded MT Bold", "PingFang TC", system-ui, sans-serif; box-shadow: 0 5px 0 #ffe3b8, 0 8px 20px rgba(140, 80, 20, .2); }
+  .bd-mchip .bd-head { width: 52px; height: 52px; }
+  @keyframes bd-pop { from { transform: scale(.5); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bd-toast, .bd-toast .bd-chick, .bd-eyes, .bd-card { animation: none !important; transition: none !important; } }`;
   function injectCss() {
     if (document.getElementById("bd-css")) return;
     const st = document.createElement("style");
@@ -227,7 +296,7 @@
   }
 
   const Buddy = {
-    ITEMS, CATS, byId, roomSvg, chickSvg, chirp, STAR,
+    ITEMS, CATS, byId, roomSvg, decoSvg, chickSvg, chirp, STAR,
     get stars() { return state.stars; },
     state: () => state,
     add(n) {
@@ -246,6 +315,7 @@
       if (state.stars < it.price) return { ok: false, need: it.price - state.stars };
       state.stars -= it.price;
       state.own.push(id);
+      if (it.cat === "deco") state.deco[id] = it.def.slice();   // 買了就直接擺進房間
       save();
       renderChips();
       return { ok: true, need: 0 };
@@ -259,9 +329,79 @@
       save();
       renderChips();
     },
+    /* 裝飾：放進房間／收起來；移到 (x, y) */
+    toggleDeco(id) {
+      const it = byId(id);
+      if (!it || it.cat !== "deco" || !state.own.includes(id)) return false;
+      if (state.deco[id]) delete state.deco[id]; else state.deco[id] = it.def.slice();
+      save();
+      return !!state.deco[id];
+    },
+    placeDeco(id, x, y) {
+      if (!state.deco[id]) return;
+      state.deco[id] = [Math.round(Math.min(385, Math.max(15, x))), Math.round(Math.min(258, Math.max(30, y)))];
+      save();
+    },
     renderChips,
   };
   window.Buddy = Buddy;
+
+  /* ===== 任務模式：從小雞城市進來的遊戲（網址有 ?mission=1&quest=…&goal=…） =====
+   *   Buddy.mission                    沒有任務時是 null
+   *   Buddy.missionIntro(文字, 開始)    顯示任務卡，小朋友按「開始！」才開始（順便讓 iPad 可以出聲）
+   *   Buddy.missionStep(n)             完成 n 個；到達目標就顯示「任務完成！回到小雞城市」 */
+  const qs = new URLSearchParams(location.search);
+  const mission = qs.get("mission") ? { quest: qs.get("quest") || "", goal: Math.max(1, +qs.get("goal") || 1), n: 0, done: false } : null;
+  let chipEl = null, ovEl = null;
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-TW"; u.rate = 0.95; u.pitch = 1.3;
+      const vs = speechSynthesis.getVoices();
+      const v = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) { /* 不支援就算了 */ }
+  }
+  function overlay(html) {
+    injectCss();
+    if (!ovEl) { ovEl = document.createElement("div"); ovEl.className = "bd-ov"; document.body.appendChild(ovEl); }
+    ovEl.innerHTML = html;
+    ovEl.hidden = false;
+    return ovEl;
+  }
+  function renderMissionChip() {
+    if (!mission || mission.noChip) return;
+    injectCss();
+    if (!chipEl) { chipEl = document.createElement("a"); chipEl.className = "bd-mchip"; chipEl.href = "/city/"; document.body.appendChild(chipEl); }
+    chipEl.setAttribute("aria-label", `任務 ${Math.min(mission.n, mission.goal)}/${mission.goal}，點一下回小雞城市`);
+    chipEl.innerHTML = `${chickSvg(null, "bd-head")}<span>${Math.min(mission.n, mission.goal)}/${mission.goal}</span>`;
+  }
+  Buddy.mission = mission;
+  Buddy.missionIntro = (text, start, opts) => {
+    if (!mission) return false;
+    if (opts && opts.chip === false) mission.noChip = true;
+    const ov = overlay(`<div class="bd-card">${chickSvg(null, "bd-big")}<div class="bd-t">任務</div><div class="bd-m"></div><button class="bd-go" type="button">開始！</button></div>`);
+    ov.querySelector(".bd-m").textContent = text;
+    ov.querySelector(".bd-go").addEventListener("click", () => { ov.hidden = true; chirp(); speak(text); renderMissionChip(); start(); });
+    return true;
+  };
+  Buddy.missionStep = (k = 1) => {
+    if (!mission || mission.done) return;
+    mission.n += k;
+    renderMissionChip();
+    if (mission.n < mission.goal) return;
+    mission.done = true;
+    try { localStorage.setItem("city-result", JSON.stringify({ quest: mission.quest, at: Date.now() })); } catch (e) { /* 存不了就沒有獎勵 */ }
+    setTimeout(() => {      // 先讓遊戲自己的「答對了」播完
+      const ov = overlay(`<div class="bd-card">${chickSvg(null, "bd-big")}<div class="bd-t">任務完成！</div><a class="bd-go" href="/city/">回到小雞城市</a><button class="bd-stay" type="button">再玩一下</button></div>`);
+      ov.querySelector(".bd-stay").addEventListener("click", () => { ov.hidden = true; });
+      chirp();
+      speak("任務完成！回到小雞城市拿獎勵吧");
+    }, 1600);
+  };
 
   function init() { injectCss(); renderChips(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
